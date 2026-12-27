@@ -1,0 +1,69 @@
+{
+  "brand": "StrataFi Controller",
+  "version": "1.11.0",
+  "iteration": 12,
+  "auditStandard": "3-Level Anti-Regression, Anti-Stub & Anti-Mockup Gate",
+  "updatedAt": "2026-12-27T08:32:00.000Z",
+  "history": [
+    {
+      "iteration": 1,
+      "version": "1.0.0",
+      "summary": "Basis StrataFi MikroTik Switch-Cluster-Controller (Dashboard, Topologie, Geräte, Port-Manager, VLANs & Profile, RouterOS Sync, Protokolle)"
+    },
+    {
+      "iteration": 2,
+      "version": "1.1.0",
+      "summary": "Port-Manager Detailansicht per Klick auf einen Port mit erweiterten Rx/Tx-Paketstatistiken und PoE-Verbrauchshistorie"
+    },
+    {
+      "iteration": 3,
+      "version": "1.2.0",
+      "summary": "StrataFi Controller Branding & Self-Hosted Windows Controller mit lokalem Express-Backend, atomarer Persistenz und Windows Tray/Autostart-Skripten"
+    },
+    {
+      "iteration": 4,
+      "version": "1.3.0",
+      "summary": "Geführter 5-Schritte First-Run Setup Wizard inkl. lokalem Administrator-Konto (scrypt-Hash)"
+    },
+    {
+      "iteration": 5,
+      "version": "1.4.0",
+      "summary": "Natives Visual Studio 2026 (.NET 10 / C# 14) Controller-Projekt mit Windows System-Tray und Kestrel-Webserver"
+    },
+    {
+      "iteration": 6,
+      "version": "1.5.0",
+      "summary": "Dedizierte Windows x64 Unterstützung (win-x64 RuntimeIdentifier, x64 PlatformTarget & Single-File .exe Publish-Profil)"
+    },
+    {
+      "iteration": 7,
+      "version": "1.6.0",
+      "summary": "Vollständige Entfernung aller Mockups & Simulationen — 100% direkte Hardware-Anbindung per RouterOS v7 REST API und MNDP UDP 5678 Discovery"
+    },
+    {
+      "iteration": 8,
+      "version": "1.7.0",
+      "summary": "GitHub-Bereitstellung (.gitignore, .gitattributes, README.md, Trennung von lokalen Secrets und Laufzeitdaten)"
+    },
+    {
+      "iteration": 9,
+      "version": "1.8.0",
+      "summary": "Hardwired Docker Container (Multi-Stage Node 22 Alpine, net-snmp SNMPv3 UDP 161, Hintergrund-Daemon, SSE-Stream, Wartungs-Scheduler, /api/health)"
+    },
+    {
+      "iteration": 10,
+      "version": "1.9.0",
+      "summary": "Docker-Portainer Stack (portainer-stack.yml mit Named Volume & Log-Rotation, GHCR Multi-Arch CI/CD Workflow & Portainer Stack Generator)"
+    },
+    {
+      "iteration": 11,
+      "version": "1.10.0",
+      "summary": "3-Level Anti-Regression, Anti-Stub & Anti-Mockup Export-Audit-Gate (Laufzeit, CLI, Docker & CI) + monotone Versions- und Iterationszählung"
+    },
+    {
+      "iteration": 12,
+      "version": "1.11.0",
+      "summary": "Hybrid PQC Login & Backup-Absicherung (ML-KEM-1024, ML-DSA-87, X25519, AES-256-GCM / ChaCha20-Poly1305, scrypt N=32768), vollständiges CHANGELOG.md & THIRD_PARTY_NOTICES.md sowie GitHub Repository-Verknüpfung mit Build Actions für Controller Docker & Controller Windows x64"
+    }
+  ]
+}

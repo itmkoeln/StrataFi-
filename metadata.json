@@ -1,0 +1,6 @@
+{
+  "name": "TikFi — MikroTik Cluster Controller",
+  "description": "Zentrale Cluster-Verwaltungsoberfläche für MikroTik Switche im Stil von Ubiquiti UniFi mit Topologie, Port-Manager, VLAN-Profilen und RouterOS v7 Export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

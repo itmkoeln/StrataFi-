@@ -1,0 +1,9 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+    <Platform Name="Any CPU" />
+  </Configurations>
+  <Project Path="StrataFi.Controller/StrataFi.Controller.csproj">
+    <Platform Solution="*|x64" Project="x64" />
+  </Project>
+</Solution>

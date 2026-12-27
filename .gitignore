@@ -1,0 +1,37 @@
+# Dependencies & Build Outputs
+node_modules/
+build/
+dist/
+dist-server/
+coverage/
+
+# Local StrataFi Controller Data (Cluster State, Local Admin Hash & RouterOS Credentials)
+data/
+*.backup
+*.rsc
+
+# Environment & Secrets
+.env*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+
+# Visual Studio 2026 / .NET 10 Build Artifacts
+.vs/
+**/bin/
+**/obj/
+**/wwwroot/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.vsidx
+TestResults/
+publish/
+
+# OS & Editor Files
+.DS_Store
+Thumbs.db
+Desktop.ini

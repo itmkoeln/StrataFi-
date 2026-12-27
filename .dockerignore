@@ -1,0 +1,17 @@
+node_modules
+dist
+dist-server
+data
+vs2026
+windows
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+*.log
+*.backup
+*.rsc
+coverage
+.DS_Store
+Thumbs.db

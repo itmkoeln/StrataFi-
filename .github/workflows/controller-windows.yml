@@ -1,0 +1,112 @@
+name: Controller Windows x64 (VS 2026 / .NET 10)
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: controller-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit-and-build-windows:
+    name: 3-Level Audit & Windows x64 Single-File Build
+    runs-on: windows-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Setup .NET 10 SDK (VS 2026 Toolchain)
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+          dotnet-quality: 'ga'
+
+      - name: Install Node.js dependencies
+        run: npm ci
+
+      - name: Read canonical version & iteration
+        id: version
+        shell: pwsh
+        run: |
+          $manifest = Get-Content -Raw version.json | ConvertFrom-Json
+          "version=$($manifest.version)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "iteration=$($manifest.iteration)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          Write-Host "Building StrataFi Controller Windows x64 v$($manifest.version) (Iteration #$($manifest.iteration))"
+
+      - name: Run 3-Level Anti-Regression, Anti-Stub & Anti-Mockup Audit Gate
+        run: npm run audit:3level
+
+      - name: Build Production Web UI (Vite)
+        run: |
+          npm run lint
+          npm run build
+
+      - name: Embed Web UI into VS 2026 wwwroot
+        shell: pwsh
+        run: |
+          $target = "vs2026/StrataFi.Controller/wwwroot"
+          if (Test-Path $target) { Remove-Item -Recurse -Force $target }
+          New-Item -ItemType Directory -Force -Path $target | Out-Null
+          Copy-Item -Recurse -Force "dist/*" $target
+
+      - name: Restore & Publish Windows x64 Self-Contained Single-File (.exe)
+        shell: pwsh
+        run: |
+          dotnet restore vs2026/StrataFi.Controller/StrataFi.Controller.csproj -r win-x64
+          dotnet publish vs2026/StrataFi.Controller/StrataFi.Controller.csproj `
+            -c Release `
+            -r win-x64 `
+            -p:PublishProfile=Windows-x64-SingleFile `
+            -p:Version=${{ steps.version.outputs.version }} `
+            -o publish/win-x64
+
+      - name: Bundle Windows x64 ZIP & SHA-256 Checksums
+        shell: pwsh
+        run: |
+          $ver = "${{ steps.version.outputs.version }}"
+          $stage = "publish/package"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item -Recurse -Force "publish/win-x64/*" $stage
+          Copy-Item -Force "CHANGELOG.md", "THIRD_PARTY_NOTICES.md", "README.md", "version.json" $stage
+
+          $zipName = "StrataFi-Controller-v$ver-win-x64.zip"
+          Compress-Archive -Path "$stage/*" -DestinationPath "publish/$zipName" -Force
+
+          $hash = (Get-FileHash -Algorithm SHA256 "publish/$zipName").Hash.ToLower()
+          "$hash  $zipName" | Out-File -Encoding ascii -FilePath "publish/SHA256SUMS-win-x64.txt"
+          Get-Content "publish/SHA256SUMS-win-x64.txt"
+
+      - name: Upload Windows x64 Build Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: stratafi-controller-win-x64-v${{ steps.version.outputs.version }}
+          path: |
+            publish/StrataFi-Controller-v${{ steps.version.outputs.version }}-win-x64.zip
+            publish/SHA256SUMS-win-x64.txt
+          retention-days: 30
+
+      - name: Attach Windows x64 Release Package on Version Tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            publish/StrataFi-Controller-v${{ steps.version.outputs.version }}-win-x64.zip
+            publish/SHA256SUMS-win-x64.txt
+            portainer-stack.yml
+            CHANGELOG.md
+            THIRD_PARTY_NOTICES.md
+          generate_release_notes: true

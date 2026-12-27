@@ -1,0 +1,62 @@
+# =============================================================================
+# StrataFi Controller — Portainer Stack (Docker Compose v3.8 / Compose Spec)
+# =============================================================================
+# Einsatz in Portainer:
+#   Option A (Git Repository): Stacks -> Add stack -> Repository ->
+#     Compose path: portainer-stack.yml
+#   Option B (Web Editor):     Stacks -> Add stack -> Web editor ->
+#     'build:' entfernen und STRATAFI_IMAGE auf ghcr.io/<user>/stratafi-controller:latest setzen
+#
+# Optionale Portainer Environment Variables:
+#   STRATAFI_IMAGE=stratafi-controller:latest
+#   STRATAFI_PORT=3000
+#   STRATAFI_HOST=0.0.0.0
+#   TZ=Europe/Berlin
+# =============================================================================
+
+services:
+  stratafi-controller:
+    image: ${STRATAFI_IMAGE:-stratafi-controller:latest}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: stratafi-controller
+    restart: unless-stopped
+    # Host-Netzwerkmodus aktiviert echte Layer-2 MNDP-Erkennung (UDP 5678),
+    # direkten RouterOS v7 REST-API-Zugriff und SNMPv3-Polling (UDP 161) im LAN.
+    # Fuer Bridge-Modus / Reverse Proxy: 'network_mode: host' auskommentieren
+    # und stattdessen 'ports:' aktivieren.
+    network_mode: host
+    # ports:
+    #   - "${STRATAFI_PORT:-3000}:3000"
+    volumes:
+      - stratafi_data:/app/data
+    environment:
+      NODE_ENV: production
+      STRATAFI_DOCKER: "1"
+      STRATAFI_HOST: ${STRATAFI_HOST:-0.0.0.0}
+      STRATAFI_PORT: ${STRATAFI_PORT:-3000}
+      STRATAFI_DATA_DIR: /app/data
+      TZ: ${TZ:-Europe/Berlin}
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:${STRATAFI_PORT:-3000}/api/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    labels:
+      com.stratafi.service: "controller"
+      com.stratafi.managed-by: "portainer"
+
+volumes:
+  stratafi_data:
+    name: stratafi_data

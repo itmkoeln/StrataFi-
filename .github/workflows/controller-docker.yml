@@ -1,0 +1,114 @@
+name: Controller Docker (Multi-Arch & Portainer)
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: controller-docker-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+
+jobs:
+  audit-and-build-docker:
+    name: 3-Level Audit & Multi-Arch Docker Container
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      attestations: write
+      id-token: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Read canonical version & iteration
+        id: version
+        run: |
+          VERSION=$(node -p "require('./version.json').version")
+          ITERATION=$(node -p "require('./version.json').iteration")
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "iteration=${ITERATION}" >> "$GITHUB_OUTPUT"
+          echo "Building StrataFi Controller Docker v${VERSION} (Iteration #${ITERATION})"
+
+      - name: Run 3-Level Anti-Regression, Anti-Stub & Anti-Mockup Audit Gate
+        run: npm run audit:3level
+
+      - name: Verify TypeScript, Frontend & Server Bundle
+        run: |
+          npm run lint
+          npm run build
+          npm run build:server
+          node --check dist-server/server.mjs
+
+      - name: Set up QEMU (Multi-Arch linux/amd64 + linux/arm64)
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry (GHCR)
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract Docker metadata & OCI labels
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=raw,value=v${{ steps.version.outputs.version }}
+            type=raw,value=iter-${{ steps.version.outputs.iteration }}
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') }}
+            type=sha,prefix=sha-
+
+      - name: Build and push Multi-Arch Docker image
+        id: build_push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: |
+            ${{ steps.meta.outputs.labels }}
+            org.opencontainers.image.version=${{ steps.version.outputs.version }}
+            org.opencontainers.image.description=StrataFi Self-Hosted MikroTik Switch Cluster Controller (Hardwired PQC Container)
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Prepare Portainer Stack Deployment Artifact
+        run: |
+          mkdir -p release-artifacts
+          IMAGE_LOWER=$(echo "${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:v${{ steps.version.outputs.version }}" | tr '[:upper:]' '[:lower:]')
+          sed "s|stratafi/controller:latest|${IMAGE_LOWER}|g" portainer-stack.yml > release-artifacts/portainer-stack-v${{ steps.version.outputs.version }}.yml
+          cp CHANGELOG.md THIRD_PARTY_NOTICES.md release-artifacts/
+
+      - name: Upload Portainer Stack & Notices Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: stratafi-docker-portainer-v${{ steps.version.outputs.version }}
+          path: release-artifacts/
+          retention-days: 30

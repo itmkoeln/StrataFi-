@@ -1,0 +1,34 @@
+services:
+  stratafi-controller:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: stratafi-controller:latest
+    container_name: stratafi-controller
+    restart: unless-stopped
+    # Host-Netzwerkmodus aktiviert echte Layer-2 MNDP-Broadcast-Erkennung (UDP 5678),
+    # direkten RouterOS v7 REST-API-Zugriff und SNMPv3-Polling (UDP 161) im LAN.
+    # Hinweis für Docker Desktop (Windows/macOS): Falls Host-Networking nicht aktiv ist,
+    # 'network_mode: host' auskommentieren und stattdessen 'ports:' aktivieren.
+    network_mode: host
+    # ports:
+    #   - "${STRATAFI_PORT:-3000}:3000"
+    volumes:
+      - ./data:/app/data
+    environment:
+      - NODE_ENV=production
+      - STRATAFI_DOCKER=1
+      - STRATAFI_HOST=${STRATAFI_HOST:-0.0.0.0}
+      - STRATAFI_PORT=${STRATAFI_PORT:-3000}
+      - STRATAFI_DATA_DIR=/app/data
+      - TZ=${TZ:-Europe/Berlin}
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:${STRATAFI_PORT:-3000}/api/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
